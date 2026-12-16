@@ -1,0 +1,69 @@
+name: Package released desktop binaries
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published version tag
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            archive: tv-time-linux-x86_64.tar.gz
+          - os: windows-latest
+            archive: tv-time-windows-x86_64.zip
+          - os: macos-latest
+            archive: tv-time-macos-arm64.zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag }}
+      ARCHIVE: ${{ matrix.archive }}
+    steps:
+      - shell: bash
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: builder
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tv-time-app/tv-time
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+          path: app
+      - shell: bash
+        run: |
+          set -euo pipefail
+          mkdir dist
+          url="https://github.com/tv-time-app/tv-time/releases/download/$TAG/$ARCHIVE"
+          curl -fsSL --retry 3 "$url" -o "$ARCHIVE"
+          curl -fsSL --retry 3 "$url.sig" -o archive.sig
+          printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00' > pub.der
+          cat app/assets/update-ed25519.pub >> pub.der
+          hash=$(openssl dgst -sha256 -r "$ARCHIVE" | awk '{print $1}')
+          printf '%s %s %s' "$TAG" "$ARCHIVE" "$hash" > message
+          openssl pkeyutl -verify -rawin -pubin -keyform DER -inkey pub.der -sigfile archive.sig -in message
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y squashfs-tools desktop-file-utils xvfb xauth xdotool
+          bash builder/installers/linux.sh
+      - if: runner.os == 'Windows'
+        run: ./builder/installers/windows.ps1
+      - if: runner.os == 'macOS'
+        run: bash builder/installers/macos.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: installer-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
