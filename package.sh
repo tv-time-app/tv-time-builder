@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-app=${1:?Pass path to the Airlume application checkout}
+app=${1:?Pass path to the TV Time application checkout}
 dest=${2:?Pass output directory}
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$dest"
@@ -24,19 +24,19 @@ git -C "$here" rev-parse HEAD >> "$stage/SOURCE"
 export VERSION
 VERSION=$(awk -F'"' '/^version = "/ {print $2; exit}' "$app/Cargo.toml")
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-bin="$app/target/release/airlume"
+bin="$app/target/release/tv-time"
 case "$(uname -s)" in
   Darwin)
-    bash "$here/macos.sh" "$bin" "$stage" "$app/assets/Airlume.icns"
-    ditto -c -k --sequesterRsrc "$stage" "$dest/airlume-macos-$(uname -m).zip"
+    bash "$here/macos.sh" "$bin" "$stage" "$app/assets/TVTime.icns"
+    ditto -c -k --sequesterRsrc "$stage" "$dest/tv-time-macos-$(uname -m).zip"
     ;;
   Linux)
     install -m 755 "$bin" "$stage/"
-    tar -C "$stage" -czf "$dest/airlume-linux-$(uname -m).tar.gz" .
+    tar -C "$stage" -czf "$dest/tv-time-linux-$(uname -m).tar.gz" .
     ;;
   MINGW*|MSYS*)
     cp "$bin.exe" "$stage/"
-    (cd "$stage" && 7z a -tzip "$dest/airlume-windows-$(uname -m).zip" .)
+    (cd "$stage" && 7z a -tzip "$dest/tv-time-windows-$(uname -m).zip" .)
     ;;
   *) echo "Unsupported platform" >&2; exit 1 ;;
 esac
