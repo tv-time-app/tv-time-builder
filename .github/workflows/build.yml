@@ -29,13 +29,13 @@ jobs:
           [[ "$APP" =~ ^[0-9a-f]{40}$ && "$BUILDER" =~ ^[0-9a-f]{40}$ ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: airlume-tv/app
+          repository: 7kylor/tv-time
           ref: ${{ inputs.revision }}
           persist-credentials: false
           path: app
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: airlume-tv/builder
+          repository: 7kylor/tv-time-builder
           ref: ${{ inputs.builder_revision }}
           persist-credentials: false
           path: builder
