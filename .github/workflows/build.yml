@@ -12,6 +12,7 @@ permissions:
   contents: read
 env:
   ICED_TEST_BACKEND: tiny-skia
+  TV_TIME_GITHUB_OWNER: ${{ github.repository_owner }}
 jobs:
   build:
     strategy:
@@ -29,13 +30,13 @@ jobs:
           [[ "$APP" =~ ^[0-9a-f]{40}$ && "$BUILDER" =~ ^[0-9a-f]{40}$ ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: 7kylor/tv-time
+          repository: ${{ github.repository_owner }}/tv-time
           ref: ${{ inputs.revision }}
           persist-credentials: false
           path: app
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: 7kylor/tv-time-builder
+          repository: ${{ github.repository_owner }}/tv-time-builder
           ref: ${{ inputs.builder_revision }}
           persist-credentials: false
           path: builder

@@ -14,7 +14,7 @@ cat > "$bundle/Contents/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>TV Time</string>
 <key>CFBundleName</key><string>TV Time</string>
 <key>CFBundleExecutable</key><string>tv-time</string>
-<key>CFBundleIdentifier</key><string>tv.airlume.desktop</string>
+<key>CFBundleIdentifier</key><string>app.tvtime.desktop</string>
 <key>CFBundleIconFile</key><string>TVTime.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>${VERSION:-0.3.0}</string>
