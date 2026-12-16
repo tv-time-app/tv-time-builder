@@ -8,6 +8,16 @@ dest=$(cd "$dest" && pwd)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 cp "$app/LICENSE" "$app/README.md" "$stage/"
+# Preserve the source layout so each bundled asset retains its own license.
+(
+  cd "$app"
+  find assets -type f \
+    \( -iname 'OFL*' -o -iname 'LICENSE*' -o -iname 'NOTICE*' \) -print0 |
+    while IFS= read -r -d '' notice; do
+      mkdir -p "$stage/$(dirname "$notice")"
+      cp "$notice" "$stage/$notice"
+    done
+)
 git -C "$app" rev-parse HEAD > "$stage/SOURCE"
 git -C "$here" rev-parse HEAD >> "$stage/SOURCE"
 (cd "$app" && rustc -Vv) >> "$stage/SOURCE"
@@ -17,7 +27,7 @@ VERSION=$(awk -F'"' '/^version = "/ {print $2; exit}' "$app/Cargo.toml")
 bin="$app/target/release/airlume"
 case "$(uname -s)" in
   Darwin)
-    bash "$here/macos.sh" "$bin" "$stage"
+    bash "$here/macos.sh" "$bin" "$stage" "$app/assets/Airlume.icns"
     ditto -c -k --sequesterRsrc "$stage" "$dest/airlume-macos-$(uname -m).zip"
     ;;
   Linux)

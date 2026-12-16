@@ -10,6 +10,8 @@ on:
         required: true
 permissions:
   contents: read
+env:
+  ICED_TEST_BACKEND: tiny-skia
 jobs:
   build:
     strategy:
