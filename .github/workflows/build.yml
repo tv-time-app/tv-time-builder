@@ -1,0 +1,51 @@
+name: Build desktop archives
+on:
+  workflow_call:
+    inputs:
+      revision:
+        type: string
+        required: true
+      builder_revision:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check revisions
+        shell: bash
+        env:
+          APP: ${{ inputs.revision }}
+          BUILDER: ${{ inputs.builder_revision }}
+        run: |
+          [[ "$APP" =~ ^[0-9a-f]{40}$ && "$BUILDER" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: airlume-tv/app
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+          path: app
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: airlume-tv/builder
+          ref: ${{ inputs.builder_revision }}
+          persist-credentials: false
+          path: builder
+      - run: cargo test --locked --workspace
+        working-directory: app
+      - run: cargo build --locked --release
+        working-directory: app
+      - shell: bash
+        run: bash builder/package.sh app dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: airlume-${{ runner.os }}-${{ runner.arch }}
+          path: dist/airlume-*
+          if-no-files-found: error
+          retention-days: 7
