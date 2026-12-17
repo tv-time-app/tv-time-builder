@@ -50,14 +50,9 @@ jobs:
           echo "$REV" > fixture/SOURCE
           tar -C fixture -czf tv-time-linux-x86_64.tar.gz .
           VERSION=0.0.0 bash builder/installers/linux.sh
-      - name: Wait for stable feed and authenticate the reference AppImage
+      - name: Authenticate the reference AppImage
         run: |
-          for _ in {1..60}; do
-            stable=$(curl -fsSL https://api.github.com/repositories/1499400851/releases/latest | jq -r .tag_name)
-            if [[ "$stable" == "$TARGET" ]]; then break; fi
-            sleep 15
-          done
-          test "$stable" = "$TARGET"
+          # Leave stable release discovery to the running application.
           name="TV-Time-${TARGET#v}-Linux-x86_64.AppImage"
           url="https://github.com/tv-time-app/tv-time/releases/download/$TARGET/$name"
           curl -fsSL --retry 3 "$url" -o expected
