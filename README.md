@@ -24,3 +24,7 @@ Run **Package released desktop binaries** with a published tag such as `v0.4.0`.
 - Linux x86_64 uses a pinned AppImage type 2 runtime, a SquashFS filesystem and bundled X11 keyboard libraries. CI verifies extraction and checks that the app shows a window on a virtual display. Update the pinned digest after reviewing new runtime releases.
 
 See the [release instructions](https://github.com/tv-time-app/tv-time-releases) for offline signing. OS-level signing and notarization are separate from TV Time's update signatures.
+
+## Live upgrade check
+
+After promoting the signed release to latest, dispatch **Verify live desktop updates** with the previous and latest stable tags. Each platform verifies both published archive signatures with the previous version's update key. It launches the older application with automatic installation enabled in an empty profile, waits for the replacement, compares the executable with the signed target and restarts it. This exercises the portable archive on Linux. Older AppImages through 0.7.1 require one manual replacement.

@@ -1,0 +1,47 @@
+name: Verify live desktop updates
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Installed release tag
+        required: true
+        type: string
+      latest:
+        description: Expected stable release tag
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tv-time-app/tv-time
+          ref: ${{ inputs.previous }}
+          path: previous
+          persist-credentials: false
+          sparse-checkout: assets
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libxkbcommon-x11-0
+      - name: Launch previous release and verify automatic replacement and restart
+        shell: bash
+        env:
+          PREVIOUS: ${{ inputs.previous }}
+          LATEST: ${{ inputs.latest }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then PATH="$(brew --prefix openssl@3)/bin:$PATH"; fi
+          runner=()
+          if [[ "$RUNNER_OS" == Linux ]]; then runner=(xvfb-run -a); fi
+          "${runner[@]}" python3 verify-update.py "$PREVIOUS" "$LATEST" previous/assets/update-ed25519.pub
