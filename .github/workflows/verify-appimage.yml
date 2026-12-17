@@ -1,0 +1,70 @@
+name: Verify signed AppImage replacement
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full app commit to test as a disposable 0.0.0 build
+        required: true
+        type: string
+      target:
+        description: Expected public stable release tag
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ inputs.target }}
+      REV: ${{ inputs.revision }}
+    steps:
+      - name: Validate inputs
+        run: |
+          [[ "$REV" =~ ^[a-f0-9]{40}$ && "$TARGET" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: builder
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tv-time-app/tv-time
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+          path: app
+      - name: Build a disposable older version of this revision
+        working-directory: app
+        run: |
+          sed -i '/^\[package\]/,/^\[dependencies\]/s/^version = ".*"/version = "0.0.0"/' Cargo.toml
+          sed -i '/^name = "tv-time"$/ { n; s/^version = ".*"/version = "0.0.0"/; }' Cargo.lock
+          git diff --exit-code -- src assets
+          cargo build --locked
+      - name: Package without publishing
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y squashfs-tools desktop-file-utils xvfb xauth xdotool
+          mkdir -p dist fixture "$RUNNER_TEMP/profile"
+          printf '{"disable_checks":true}' > "$RUNNER_TEMP/profile/desktop.json"
+          cp app/target/debug/tv-time fixture/
+          echo "$REV" > fixture/SOURCE
+          tar -C fixture -czf tv-time-linux-x86_64.tar.gz .
+          VERSION=0.0.0 bash builder/installers/linux.sh
+      - name: Wait for stable feed and authenticate the reference AppImage
+        run: |
+          for _ in {1..60}; do
+            stable=$(curl -fsSL https://api.github.com/repositories/1499400851/releases/latest | jq -r .tag_name)
+            if [[ "$stable" == "$TARGET" ]]; then break; fi
+            sleep 15
+          done
+          test "$stable" = "$TARGET"
+          name="TV-Time-${TARGET#v}-Linux-x86_64.AppImage"
+          url="https://github.com/tv-time-app/tv-time/releases/download/$TARGET/$name"
+          curl -fsSL --retry 3 "$url" -o expected
+          curl -fsSL --retry 3 "$url.sig" -o signature
+          printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00' > pub.der
+          cat app/assets/update-ed25519.pub >> pub.der
+          printf '%s %s %s' "$TARGET" "$name" "$(sha256sum expected | cut -d' ' -f1)" > message
+          openssl pkeyutl -verify -rawin -pubin -keyform DER -inkey pub.der -sigfile signature -in message
+      - name: Check in-place update, retained executable mode and relaunch
+        run: xvfb-run -a bash builder/verify-appimage.sh

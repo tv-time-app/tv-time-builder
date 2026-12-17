@@ -28,3 +28,5 @@ See the [release instructions](https://github.com/tv-time-app/tv-time-releases) 
 ## Live upgrade check
 
 After promoting the signed release to latest, dispatch **Verify live desktop updates** with the previous and latest stable tags. Each platform verifies both published archive signatures with the previous version's update key. It launches the older application with automatic installation enabled in an empty profile, waits for the replacement, compares the executable with the signed target and restarts it. This exercises the portable archive on Linux. Older AppImages through 0.7.1 require one manual replacement.
+
+**Verify signed AppImage replacement** tests the new AppImage updater on Ubuntu. It builds the given revision as a local version 0.0.0, launches it against the stable feed and checks the downloaded image against the signed release before restarting it. The disposable build stays on the runner.
